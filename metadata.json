@@ -1,0 +1,6 @@
+{
+  "name": "CryptoPulse",
+  "description": "Platformë PWA për sinjale tregtimi crypto në kohë reale me Track Record automatik dhe qasje offline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
