@@ -55,8 +55,6 @@ export default function App() {
 
   const {
     members,
-    unsyncedPresetCount,
-    syncPresetMembersToCloud,
     addMemberAccount,
     toggleMemberStatus,
     deleteMemberAccount,
@@ -369,14 +367,12 @@ export default function App() {
           prefill={adminPrefill}
           getLivePriceByPair={(pair) => getTickerByPair(pair)?.price}
           members={members}
-          unsyncedPresetCount={unsyncedPresetCount}
           walletPool={walletPool}
           networkConfig={networkConfig}
           onAssignWalletSlot={assignSlot}
           onRegenerateWalletPool={regenerateHundredWallets}
           onRestoreWalletPool={restoreHundredWalletsFromPhrase}
           onRevealMasterPhrase={revealMasterPhrase}
-          onSyncPresets={syncPresetMembersToCloud}
           onAddMember={addMemberAccount}
           onToggleMember={toggleMemberStatus}
           onDeleteMember={deleteMemberAccount}

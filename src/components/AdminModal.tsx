@@ -2,7 +2,6 @@ import React, {useEffect, useState} from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
-  CloudUpload,
   Plus,
   Trash2,
   UserCheck,
@@ -24,14 +23,12 @@ interface AdminModalProps {
   prefill?: {pair: string; entry: string} | null;
   getLivePriceByPair?: (pair: string) => number | undefined;
   members: MemberAccount[];
-  unsyncedPresetCount: number;
   walletPool: WalletPoolMetadata | null;
   networkConfig: EvmNetworkConfig;
   onAssignWalletSlot: (slotIndex: number, username: string | null) => void;
   onRegenerateWalletPool: () => Promise<void>;
   onRestoreWalletPool: (phrase: string) => Promise<{ok: boolean; error?: string}>;
   onRevealMasterPhrase: () => Promise<string>;
-  onSyncPresets: () => Promise<void>;
   onAddMember: (username: string) => Promise<void>;
   onToggleMember: (member: MemberAccount) => Promise<void>;
   onDeleteMember: (memberId: string) => Promise<void>;
@@ -46,9 +43,10 @@ const TIMEFRAMES: SignalTimeframe[] = ['15m', '1h', '4h', '1D'];
 const QUICK_PAIRS = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'BNB/USDT'];
 
 /**
- * Paneli Admin me 2 tab-e:
- * 1) Shtimi i sinjaleve të reja (publikohen live në Firestore për të gjithë)
- * 2) Menaxhimi i 5 llogarive bazë (airi, sayko, kz, pz, pa) + anëtarë të rinj
+ * Paneli Admin me 3 tab-e:
+ * 1) Shtimi i sinjaleve të reja (publikohen live në Firestore)
+ * 2) Menaxhimi i llogarive të anëtarëve të shtuar nga Admini
+ * 3) Menaxhimi i 100 wallet-ave realë EVM (#001-#100)
  */
 export const AdminModal: React.FC<AdminModalProps> = ({
   isOpen,
@@ -56,14 +54,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   prefill,
   getLivePriceByPair,
   members,
-  unsyncedPresetCount,
   walletPool,
   networkConfig,
   onAssignWalletSlot,
   onRegenerateWalletPool,
   onRestoreWalletPool,
   onRevealMasterPhrase,
-  onSyncPresets,
   onAddMember,
   onToggleMember,
   onDeleteMember,
@@ -184,15 +180,6 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       setMemberError(
         err instanceof Error ? err.message : 'Nuk u shtua llogaria e re.'
       );
-    } finally {
-      setMemberBusy(false);
-    }
-  };
-
-  const handleSyncPresets = async () => {
-    setMemberBusy(true);
-    try {
-      await onSyncPresets();
     } finally {
       setMemberBusy(false);
     }
@@ -549,31 +536,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
             </div>
           </form>
         ) : activeTab === 'accounts' ? (
-          /* TAB 2: Menaxhimi i 5 Llogarive (airi, sayko, kz, pz, pa) + anëtarë të rinj */
+          /* TAB 2: Menaxhimi i llogarive të anëtarëve */
           <div className="flex flex-1 flex-col overflow-hidden">
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-              {unsyncedPresetCount > 0 && (
-                <div className="flex items-center justify-between gap-3 rounded-xl bg-[#ff5500]/10 border border-[#ff5500]/30 p-3.5">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white">
-                      5 llogaritë bazë janë gati
-                    </p>
-                    <p className="text-[11px] text-white/55">
-                      Ruaji në Firebase Firestore (`airi`, `sayko`, `kz`, `pz`, `pa`)
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={memberBusy}
-                    onClick={handleSyncPresets}
-                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-[#ff5500] px-3 font-mono text-[11px] font-bold uppercase text-white hover:bg-[#ff661a] disabled:opacity-60 cursor-pointer"
-                  >
-                    <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Ruaj</span>
-                  </button>
-                </div>
-              )}
-
               {/* Shto llogari të re anëtari */}
               <form onSubmit={handleCreateMember} className="flex gap-2">
                 <input
@@ -604,47 +569,56 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               )}
 
               {/* Lista e llogarive */}
-              <div className="space-y-2">
-                {members.map((member) => {
-                  const isActive = member.status === 'active';
-                  return (
-                    <div
-                      key={member.id}
-                      className="flex items-center justify-between gap-3 rounded-xl bg-black/35 border border-white/[0.06] px-3.5 py-3"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm font-bold text-white truncate">
-                            @{member.username}
-                          </span>
-                          <span
-                            className={`font-mono text-[10px] font-bold uppercase ${
-                              isActive ? 'text-[#00e599]' : 'text-[#ff3b57]'
-                            }`}
-                          >
-                            {isActive ? 'Aktiv' : 'Pezulluar'}
-                          </span>
+              {members.length === 0 ? (
+                <div className="rounded-xl bg-black/35 border border-white/[0.06] px-4 py-6 text-center">
+                  <p className="text-xs font-semibold text-white">
+                    Vetëm llogaria jote Admin është aktive
+                  </p>
+                  <p className="mt-1 text-[11px] text-white/45">
+                    5 llogaritë e gatshme janë hequr. Shto anëtarë të rinj më lart sa herë të duash.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {members.map((member) => {
+                    const isActive = member.status === 'active';
+                    return (
+                      <div
+                        key={member.id}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-black/35 border border-white/[0.06] px-3.5 py-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-sm font-bold text-white truncate">
+                              @{member.username}
+                            </span>
+                            <span
+                              className={`font-mono text-[10px] font-bold uppercase ${
+                                isActive ? 'text-[#00e599]' : 'text-[#ff3b57]'
+                              }`}
+                            >
+                              {isActive ? 'Aktiv' : 'Pezulluar'}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 font-mono text-[11px] text-white/40 truncate">
+                            {member.username}@cryptopulse.app
+                          </p>
                         </div>
-                        <p className="mt-0.5 font-mono text-[11px] text-white/40 truncate">
-                          {member.username}@cryptopulse.app
-                        </p>
-                      </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          disabled={memberBusy}
-                          onClick={() => onToggleMember(member)}
-                          title={isActive ? 'Pezullo llogarinë' : 'Aktivizo llogarinë'}
-                          className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#14171f] border border-white/[0.08] text-white/60 hover:text-white cursor-pointer"
-                        >
-                          {isActive ? (
-                            <UserX className="h-4 w-4" aria-hidden="true" />
-                          ) : (
-                            <UserCheck className="h-4 w-4 text-[#00e599]" aria-hidden="true" />
-                          )}
-                        </button>
-                        {member.syncedInCloud && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={memberBusy}
+                            onClick={() => onToggleMember(member)}
+                            title={isActive ? 'Pezullo llogarinë' : 'Aktivizo llogarinë'}
+                            className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#14171f] border border-white/[0.08] text-white/60 hover:text-white cursor-pointer"
+                          >
+                            {isActive ? (
+                              <UserX className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                              <UserCheck className="h-4 w-4 text-[#00e599]" aria-hidden="true" />
+                            )}
+                          </button>
                           <button
                             type="button"
                             disabled={memberBusy}
@@ -654,22 +628,17 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
-                        )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="border-t border-white/[0.08] px-5 pt-3 pb-safe">
               <p className="text-[11px] leading-relaxed text-white/45">
-                Përdoruesit mund të hyjnë me Google ose me username-in e tyre (p.sh.{' '}
-                <span className="font-mono text-white/75">airi</span>,{' '}
-                <span className="font-mono text-white/75">sayko</span>,{' '}
-                <span className="font-mono text-white/75">kz</span>,{' '}
-                <span className="font-mono text-white/75">pz</span>,{' '}
-                <span className="font-mono text-white/75">pa</span>).
+                Ti je administratori i vetëm me kontroll të plotë mbi sinjalet, anëtarët dhe 100 wallet-at.
               </p>
             </div>
           </div>

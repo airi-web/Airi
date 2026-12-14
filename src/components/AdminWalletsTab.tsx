@@ -233,7 +233,7 @@ export const AdminWalletsTab: React.FC<AdminWalletsTabProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Kërko #001, @airi ose adresën 0x..."
+              placeholder="Kërko #001, @admin ose adresën 0x..."
               className="h-10 w-full rounded-xl bg-black/35 border border-white/[0.08] pl-9 pr-3 font-mono text-xs text-white placeholder:text-white/30 focus:border-[#ff5500] focus:outline-none"
             />
           </div>

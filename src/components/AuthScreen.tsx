@@ -6,19 +6,15 @@ import {
   LogIn,
   ShieldCheck,
   UserPlus,
-  Users,
 } from 'lucide-react';
 import {useAuth} from '../context/AuthContext';
-import {FIREBASE_PROJECT_ID, PRESET_MEMBER_USERNAMES} from '../firebase';
+import {FIREBASE_PROJECT_ID} from '../firebase';
 
-type AuthMode = 'login' | 'register' | 'admin';
+type AuthMode = 'admin' | 'login' | 'register';
 
 /**
- * Ekrani fillestar i autentikimit (Login / Register / Admin) për CryptoPulse.
- * Punon menjëherë në iPhone, Android dhe Desktop:
- * - 1 klikim për 5 llogaritë e gatshme (airi, sayko, kz, pz, pa)
- * - Hyrje / Regjistrim me username + fjalëkalim
- * - Hyrje Admin me Google ose fjalëkalim personal
+ * Ekrani fillestar i autentikimit për CryptoPulse.
+ * Default në Admin për pronarin e platformës, me opsione Login / Register për anëtarët e rinj.
  */
 export const AuthScreen: React.FC = () => {
   const {
@@ -27,11 +23,10 @@ export const AuthScreen: React.FC = () => {
     signInWithGoogleRedirect,
     loginWithCredentials,
     registerWithCredentials,
-    quickEnterPresetMember,
     claimOrLoginLocalAdmin,
   } = useAuth();
 
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setMode] = useState<AuthMode>('admin');
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [registerEmail, setRegisterEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -109,50 +104,37 @@ export const AuthScreen: React.FC = () => {
             CryptoPulse
           </h1>
           <p className="mt-1.5 text-sm text-white/50">
-            Zgjidh llogarinë tënde, regjistrohu ose hyr si Admin.
+            Hyr si Admin për të kontrolluar sinjalet, llogaritë dhe 100 wallet-at.
           </p>
         </div>
 
         {/* Karta kryesore e autentikimit */}
         <div className="relative mt-6 rounded-2xl bg-[#101217] border border-white/[0.08] p-5 sm:p-6 shadow-2xl before:pointer-events-none before:absolute before:top-0 before:left-6 before:right-6 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent">
-          {/* 5 Llogaritë e Gatshme — hyrje e menjëhershme me 1 klikim */}
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-white/50">
-                <Users className="h-3.5 w-3.5 text-[#ff5500]" aria-hidden="true" />
-                <span>5 Llogaritë e Aplikacionit</span>
-              </span>
-              <span className="font-mono text-[10px] text-[#00e599]">Hyrje direkte</span>
-            </div>
-            <div className="mt-2.5 grid grid-cols-5 gap-1.5">
-              {PRESET_MEMBER_USERNAMES.map((handle) => (
-                <button
-                  key={handle}
-                  type="button"
-                  onClick={() => quickEnterPresetMember(handle)}
-                  className="flex min-h-[42px] flex-col items-center justify-center rounded-xl bg-[#14171f] border border-white/[0.08] px-1.5 py-2 font-mono text-xs font-bold text-white transition-all hover:border-[#ff5500] hover:bg-[#ff5500]/15 hover:text-[#ff5500] active:scale-[0.97] cursor-pointer"
-                >
-                  {handle}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Ndarësi */}
-          <div className="my-5 flex items-center gap-3">
-            <div className="h-px flex-1 bg-white/[0.08]" />
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">
-              Login · Register · Admin
-            </span>
-            <div className="h-px flex-1 bg-white/[0.08]" />
-          </div>
-
-          {/* Tab-et: Login / Register / Admin */}
+          {/* Tab-et: Admin / Login / Register */}
           <div
             role="tablist"
             aria-label="Zgjidh mënyrën e hyrjes"
             className="grid grid-cols-3 gap-1 rounded-[10px] bg-[#14171f] border border-white/[0.08] p-1"
           >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'admin'}
+              onClick={() => {
+                setMode('admin');
+                setError(null);
+                setPassword('');
+              }}
+              className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[7px] text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'admin'
+                  ? 'bg-[#ff5500] text-white'
+                  : 'text-white/50 hover:text-white'
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Admin</span>
+            </button>
+
             <button
               type="button"
               role="tab"
@@ -188,25 +170,6 @@ export const AuthScreen: React.FC = () => {
               <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Register</span>
             </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'admin'}
-              onClick={() => {
-                setMode('admin');
-                setError(null);
-                setPassword('');
-              }}
-              className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[7px] text-xs font-semibold transition-colors cursor-pointer ${
-                mode === 'admin'
-                  ? 'bg-[#ff5500] text-white'
-                  : 'text-white/50 hover:text-white'
-              }`}
-            >
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Admin</span>
-            </button>
           </div>
 
           {/* Forma */}
@@ -225,7 +188,7 @@ export const AuthScreen: React.FC = () => {
                     type="text"
                     autoComplete="username"
                     required
-                    placeholder={mode === 'login' ? 'p.sh. airi' : 'p.sh. emri_yt'}
+                    placeholder="p.sh. emri_yt"
                     value={usernameOrEmail}
                     onChange={(e) => setUsernameOrEmail(e.target.value)}
                     className="mt-1.5 h-11 w-full rounded-xl bg-black/35 border border-white/[0.08] px-3.5 font-mono text-sm text-white placeholder:text-white/25 focus:border-[#ff5500] focus:outline-none"

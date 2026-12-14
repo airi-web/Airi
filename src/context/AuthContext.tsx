@@ -16,7 +16,6 @@ import {
   auth,
   db,
   googleProvider,
-  PRESET_MEMBER_USERNAMES,
 } from '../firebase';
 
 export interface AuthActionResult {
@@ -58,7 +57,6 @@ interface AuthContextValue {
     emailInput: string,
     password: string
   ) => Promise<AuthActionResult>;
-  quickEnterPresetMember: (username: string) => void;
   claimOrLoginLocalAdmin: (password: string) => Promise<AuthActionResult>;
   logout: () => Promise<void>;
 }
@@ -68,6 +66,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const USERNAME_REGEX = /^[a-z0-9._-]{2,32}$/;
 const LOCAL_ACCOUNTS_KEY = 'cryptopulse_local_accounts_v1';
 const ACTIVE_LOCAL_PROFILE_KEY = 'cryptopulse_active_profile_v1';
+const PRESET_CLEANUP_KEY = 'cryptopulse_preset_cleanup_v1';
+const REMOVED_LEGACY_USERNAMES = new Set(['airi', 'sayko', 'kz', 'pz', 'pa']);
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes)
@@ -148,6 +148,30 @@ function saveLocalCredentials(map: Record<string, StoredLocalCredential>) {
 function loadActiveLocalProfile(): LocalUserProfile | null {
   if (typeof window === 'undefined') return null;
   try {
+    // Pastrim njëherësh i sesioneve/kredencialeve të 5 llogarive të hequra
+    if (!window.localStorage.getItem(PRESET_CLEANUP_KEY)) {
+      const creds = loadLocalCredentials();
+      let changed = false;
+      for (const legacy of REMOVED_LEGACY_USERNAMES) {
+        if (creds[legacy]) {
+          delete creds[legacy];
+          changed = true;
+        }
+      }
+      if (changed) saveLocalCredentials(creds);
+      const rawActive = window.localStorage.getItem(ACTIVE_LOCAL_PROFILE_KEY);
+      if (rawActive) {
+        const parsedActive = JSON.parse(rawActive) as Partial<LocalUserProfile>;
+        if (
+          typeof parsedActive?.username === 'string' &&
+          REMOVED_LEGACY_USERNAMES.has(parsedActive.username.toLowerCase())
+        ) {
+          window.localStorage.removeItem(ACTIVE_LOCAL_PROFILE_KEY);
+        }
+      }
+      window.localStorage.setItem(PRESET_CLEANUP_KEY, '1');
+    }
+
     const raw = window.localStorage.getItem(ACTIVE_LOCAL_PROFILE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<LocalUserProfile>;
@@ -426,30 +450,10 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({children}) 
           return {ok: true};
         }
 
-        // Nëse është një nga 5 llogaritë e gatshme (airi, sayko, kz, pz, pa), aktivizoje direkt herën e parë
-        if (
-          (PRESET_MEMBER_USERNAMES as readonly string[]).includes(usernameKey) &&
-          password.length >= 6
-        ) {
-          const {saltHex, hashHex} = await deriveSaltedHash(password);
-          localCreds[usernameKey] = {
-            username: usernameKey,
-            role: 'member',
-            saltHex,
-            hashHex,
-            createdAt: new Date().toISOString(),
-          };
-          saveLocalCredentials(localCreds);
-          const profile: LocalUserProfile = {username: usernameKey, role: 'member'};
-          setLocalUser(profile);
-          saveActiveLocalProfile(profile);
-          return {ok: true};
-        }
-
         return {
           ok: false,
           error:
-            'Kjo llogari nuk është regjistruar ende. Kalo te tab-i Regjistrim ose zgjidh një nga 5 llogaritë (airi, sayko, kz, pz, pa).',
+            'Kjo llogari nuk është regjistruar ende. Kalo te tab-i Register ose hyr si Admin.',
         };
       }
     },
@@ -518,15 +522,6 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({children}) 
     },
     []
   );
-
-  // Hyrje e shpejtë me 1 klikim për 5 llogaritë e gatshme (airi, sayko, kz, pz, pa)
-  const quickEnterPresetMember = useCallback((username: string) => {
-    const clean = username.trim().toLowerCase();
-    if (!(PRESET_MEMBER_USERNAMES as readonly string[]).includes(clean)) return;
-    const profile: LocalUserProfile = {username: clean, role: 'member'};
-    setLocalUser(profile);
-    saveActiveLocalProfile(profile);
-  }, []);
 
   // Hyrje/konfigurim fillestar i Adminit në pajisje (pa fjalëkalim të koduar)
   const claimOrLoginLocalAdmin = useCallback(
@@ -598,7 +593,6 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({children}) 
       signInWithGoogleRedirect,
       loginWithCredentials,
       registerWithCredentials,
-      quickEnterPresetMember,
       claimOrLoginLocalAdmin,
       logout,
     }),
@@ -615,7 +609,6 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({children}) 
       signInWithGoogleRedirect,
       loginWithCredentials,
       registerWithCredentials,
-      quickEnterPresetMember,
       claimOrLoginLocalAdmin,
       logout,
     ]

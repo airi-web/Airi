@@ -41,7 +41,6 @@ setPersistence(auth, browserLocalPersistence).catch(() => {
 
 export const ADMIN_EMAIL = 'arsllanikushtrim@gmail.com';
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
-export const PRESET_MEMBER_USERNAMES = ['airi', 'sayko', 'kz', 'pz', 'pa'] as const;
 
 export enum OperationType {
   CREATE = 'create',

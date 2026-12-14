@@ -8,7 +8,6 @@ import {
   parseEther,
   parseUnits,
 } from 'ethers';
-import {PRESET_MEMBER_USERNAMES} from '../firebase';
 
 export const WALLET_POOL_SIZE = 100;
 
@@ -143,6 +142,8 @@ export interface WalletTransactionRecord {
 const POOL_STORAGE_KEY = 'cryptopulse_hd_pool_v1';
 const ENCRYPTED_SEED_KEY = 'cryptopulse_hd_vault_cipher_v1';
 const TX_HISTORY_KEY = 'cryptopulse_wallet_txs_v1';
+const WALLET_PRESET_CLEANUP_KEY = 'cryptopulse_wallet_preset_cleanup_v1';
+const REMOVED_LEGACY_WALLET_USERS = new Set(['airi', 'sayko', 'kz', 'pz', 'pa']);
 
 const IDB_NAME = 'cryptopulse_vault_keystore_v1';
 const IDB_STORE = 'keys';
@@ -409,8 +410,8 @@ export async function generateHundredWalletPool(
   const masterNode = HDNodeWallet.fromPhrase(phrase, undefined, "m/44'/60'/0'/0");
   const now = new Date().toISOString();
 
-  // Cakton automatikisht 5 llogaritë bazë (#001-#005) dhe Adminin (#006); #007-#100 mbeten të lirë
-  const presetAssignments = [...PRESET_MEMBER_USERNAMES, 'admin'];
+  // Cakton automatikisht vetëm Adminin te #001; #002-#100 mbeten të lirë (99 wallet-a)
+  const presetAssignments = ['admin'];
 
   const slots: ManagedWalletSlot[] = [];
   for (let i = 0; i < WALLET_POOL_SIZE; i++) {
@@ -450,6 +451,19 @@ export async function ensurePoolAndAssignUser(
   // Gjeneron 100 wallet-at vetëm nëse nuk ekziston asnjë pool i ruajtur
   if (!pool) {
     pool = await generateHundredWalletPool();
+  } else if (
+    typeof window !== 'undefined' &&
+    !window.localStorage.getItem(WALLET_PRESET_CLEANUP_KEY)
+  ) {
+    // Liron njëherësh slotet e 5 llogarive të hequra pa ndryshuar frazën master apo adresat 0x
+    const cleanedSlots = pool.slots.map((slot) =>
+      slot.assignedTo && REMOVED_LEGACY_WALLET_USERS.has(slot.assignedTo.toLowerCase())
+        ? {...slot, assignedTo: null, assignedAt: null}
+        : slot
+    );
+    pool = {...pool, slots: cleanedSlots};
+    saveWalletPool(pool);
+    window.localStorage.setItem(WALLET_PRESET_CLEANUP_KEY, '1');
   }
 
   const normalized = username.trim().toLowerCase();

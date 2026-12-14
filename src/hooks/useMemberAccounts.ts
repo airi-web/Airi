@@ -10,14 +10,12 @@ import {
   setDoc,
   updateDoc,
   where,
-  writeBatch,
 } from 'firebase/firestore';
 import {
   auth,
   db,
   handleFirestoreError,
   OperationType,
-  PRESET_MEMBER_USERNAMES,
 } from '../firebase';
 
 export interface MemberAccount {
@@ -30,27 +28,16 @@ export interface MemberAccount {
 }
 
 const USERNAME_PATTERN = /^[a-z0-9._-]{2,32}$/;
-const LOCAL_MEMBERS_KEY = 'cryptopulse_local_members_v1';
-
-function buildDefaultPresetMembers(): MemberAccount[] {
-  return PRESET_MEMBER_USERNAMES.map((preset) => ({
-    id: preset,
-    username: preset,
-    displayName: preset,
-    role: 'member',
-    status: 'active',
-    syncedInCloud: false,
-  }));
-}
+const LOCAL_MEMBERS_KEY = 'cryptopulse_local_members_v2';
 
 function loadLocalMembers(): MemberAccount[] {
-  if (typeof window === 'undefined') return buildDefaultPresetMembers();
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(LOCAL_MEMBERS_KEY);
-    if (!raw) return buildDefaultPresetMembers();
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      return buildDefaultPresetMembers();
+    if (!Array.isArray(parsed)) {
+      return [];
     }
     return parsed.filter(
       (item): item is MemberAccount =>
@@ -60,7 +47,7 @@ function loadLocalMembers(): MemberAccount[] {
         (item.status === 'active' || item.status === 'disabled')
     );
   } catch {
-    return buildDefaultPresetMembers();
+    return [];
   }
 }
 
@@ -80,8 +67,7 @@ interface UseMemberAccountsOptions {
 }
 
 /**
- * Menaxhon 5 llogaritë e gatshme të aplikacionit (airi, sayko, kz, pz, pa)
- * dhe çdo anëtar tjetër të shtuar nga Admini në Firestore (/members) ose lokalisht.
+ * Menaxhon anëtarët e shtuar nga Admini në Firestore (/members) ose lokalisht.
  */
 export function useMemberAccounts({
   authReady,
@@ -125,65 +111,10 @@ export function useMemberAccounts({
     return unsubscribe;
   }, [authReady, firebaseUserId]);
 
-  // Kur është në Cloud: kombinon 5 llogaritë bazë me dokumentet e sinkronizuara në Firestore
-  // Kur është në modalitet lokal: përdor listën lokale me 5 llogaritë + ndryshimet e Adminit
+  // Kur është në Cloud përdor listën nga Firestore; lokalisht përdor listën e shtuar nga Admini
   const members = useMemo<MemberAccount[]>(() => {
-    if (!firebaseUserId) {
-      return localMembers;
-    }
-
-    const map = new Map<string, MemberAccount>();
-    for (const preset of PRESET_MEMBER_USERNAMES) {
-      map.set(preset, {
-        id: preset,
-        username: preset,
-        displayName: preset,
-        role: 'member',
-        status: 'active',
-        syncedInCloud: false,
-      });
-    }
-
-    for (const docItem of cloudMembers) {
-      map.set(docItem.username, docItem);
-    }
-
-    return Array.from(map.values());
+    return firebaseUserId ? cloudMembers : localMembers;
   }, [firebaseUserId, cloudMembers, localMembers]);
-
-  const unsyncedPresetCount = useMemo(
-    () => (firebaseUserId ? members.filter((m) => !m.syncedInCloud).length : 0),
-    [firebaseUserId, members]
-  );
-
-  // Sinkronizon 5 llogaritë bazë në Firestore me 1 veprim të qartë nga Admini
-  const syncPresetMembersToCloud = useCallback(async () => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
-
-    const missing = members.filter((m) => !m.syncedInCloud);
-    if (missing.length === 0) return;
-
-    const batch = writeBatch(db);
-    for (const item of missing) {
-      batch.set(doc(db, 'members', item.id), {
-        username: item.username,
-        displayName: item.displayName,
-        role: 'member',
-        status: 'active',
-        visibility: 'members',
-        createdBy: uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    try {
-      await batch.commit();
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'members');
-    }
-  }, [members]);
 
   const addMemberAccount = useCallback(
     async (rawUsername: string) => {
@@ -309,8 +240,6 @@ export function useMemberAccounts({
 
   return {
     members,
-    unsyncedPresetCount,
-    syncPresetMembersToCloud,
     addMemberAccount,
     toggleMemberStatus,
     deleteMemberAccount,
