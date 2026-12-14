@@ -4,79 +4,19 @@ export const SIGNALS_STORAGE_KEY = 'cryptopulse_signals_v1';
 const SIGNALS_INIT_KEY = 'cryptopulse_initialized_v1';
 
 /**
- * Sinjale shembull që ngarkohen vetëm në hapjen e parë,
- * që përdoruesi të shohë menjëherë pamjen e listës dhe Track Record.
- * Kur fshihen, nuk rikthehen automatikisht.
- */
-function createInitialSampleSignals(): Signal[] {
-  const now = Date.now();
-  return [
-    {
-      id: 'sig-btc-01',
-      pair: 'BTC/USDT',
-      direction: 'LONG',
-      entry: '96450',
-      sl: '94800',
-      tp1: '99200',
-      tp2: '101800',
-      timeframe: '4h',
-      note: 'Rikthim i fortë mbi mbështetjen 4H me volum në rritje dhe thyerje të strukturës afatshkurtër.',
-      status: 'active',
-      createdAt: new Date(now - 35 * 60 * 1000).toISOString(),
-    },
-    {
-      id: 'sig-sol-02',
-      pair: 'SOL/USDT',
-      direction: 'LONG',
-      entry: '218.50',
-      sl: '211.00',
-      tp1: '232.00',
-      tp2: '241.50',
-      timeframe: '1h',
-      note: 'Konfirmim breakout mbi zonën e konsolidimit 1H me momentum pozitiv nga BTC.',
-      status: 'hit_tp',
-      createdAt: new Date(now - 7 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-      id: 'sig-eth-03',
-      pair: 'ETH/USDT',
-      direction: 'SHORT',
-      entry: '3640',
-      sl: '3715',
-      tp1: '3510',
-      timeframe: '15m',
-      note: 'Refuzim i qartë në rezistencën lokale me divergjencë negative në RSI.',
-      status: 'stopped_out',
-      createdAt: new Date(now - 22 * 60 * 60 * 1000).toISOString(),
-    },
-  ];
-}
-
-/**
- * Lexon sinjalet nga localStorage në mënyrë të sigurt.
+ * Lexon sinjalet e ruajtura lokalisht (cache offline) në mënyrë të sigurt.
  */
 export function loadSignalsFromStorage(): Signal[] {
   if (typeof window === 'undefined') return [];
 
   try {
     const raw = window.localStorage.getItem(SIGNALS_STORAGE_KEY);
-    const initialized = window.localStorage.getItem(SIGNALS_INIT_KEY);
-
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         return parsed as Signal[];
       }
     }
-
-    // Vetëm herën e parë kur nuk ka të dhëna të ruajtura
-    if (!initialized) {
-      const samples = createInitialSampleSignals();
-      window.localStorage.setItem(SIGNALS_STORAGE_KEY, JSON.stringify(samples));
-      window.localStorage.setItem(SIGNALS_INIT_KEY, 'true');
-      return samples;
-    }
-
     return [];
   } catch {
     return [];

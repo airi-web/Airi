@@ -15,7 +15,7 @@ export const OfflineIndicator: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="flex items-center gap-2.5 rounded-xl bg-[#141414] border border-amber-500/35 px-3.5 py-2.5 text-xs text-amber-300"
+      className="flex items-center gap-2.5 rounded-[14px] bg-[#101217] border border-amber-500/35 px-4 py-2.5 text-xs text-amber-300"
     >
       <WifiOff className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
       <span>Modaliteti Offline — Po shfaqen sinjalet e ruajtura lokalisht.</span>

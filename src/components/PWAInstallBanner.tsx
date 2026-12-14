@@ -5,9 +5,8 @@ import {usePWAInstall} from '../hooks/usePWAInstall';
 const DISMISS_KEY = 'cryptopulse_install_banner_dismissed';
 
 /**
- * Banner "Shto në Home Screen" që shfaqet në mobile (dhe në desktop kur
- * shfletuesi mbështet instalimin direkt). Fshihet automatikisht kur app-i
- * është hapur si PWA i instaluar (standalone).
+ * Banner "Shto në Home Screen" në stilin e Variation 2.
+ * Fshihet automatikisht kur aplikacioni është hapur si PWA i instaluar (standalone).
  */
 export const PWAInstallBanner: React.FC = () => {
   const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
@@ -20,7 +19,6 @@ export const PWAInstallBanner: React.FC = () => {
   });
   const [showGuide, setShowGuide] = useState(false);
 
-  // Mos e shfaq nëse aplikacioni është tashmë i instaluar ose i mbyllur për sesionin
   if (isInstalled || dismissed) {
     return null;
   }
@@ -42,37 +40,31 @@ export const PWAInstallBanner: React.FC = () => {
     }
   };
 
-  // Në desktop shfaqet vetëm kur shfletuesi ofron beforeinstallprompt;
-  // në mobile (<= md) shfaqet gjithmonë për udhëzimin Add to Home Screen
-  const visibilityClass = isInstallable ? 'flex' : 'flex md:hidden';
-
   return (
     <>
-      <div
-        className={`${visibilityClass} items-center justify-between gap-3 rounded-2xl bg-[#141414] border border-[#ff5a1f]/30 px-4 py-3`}
-      >
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center justify-between gap-3 rounded-[14px] bg-gradient-to-r from-[#ff5500]/10 to-[#101217]/70 border border-[#ff5500]/25 px-4 py-3 sm:px-5">
+        <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
           <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ff5a1f]/15 text-[#ff5a1f]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] bg-[#ff5500]/15 text-[#ff5500]"
             aria-hidden="true"
           >
-            <Smartphone className="h-4 w-4" />
+            <Smartphone className="h-[18px] w-[18px]" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-white truncate">
+            <h4 className="text-[0.88rem] font-semibold text-white truncate">
               Shto në Home Screen
-            </p>
-            <p className="text-[11px] text-neutral-400 truncate">
+            </h4>
+            <p className="text-xs text-white/55 truncate">
               Përdor CryptoPulse si aplikacion me qasje offline
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleAction}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#ff5a1f] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#ff6f3c] active:scale-[0.98] whitespace-nowrap cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#ff5500] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#ff661a] active:scale-[0.98] whitespace-nowrap cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isInstallable ? 'Instalo' : 'Shto'}</span>
@@ -82,7 +74,7 @@ export const PWAInstallBanner: React.FC = () => {
             type="button"
             onClick={handleDismiss}
             aria-label="Mbyll njoftimin për instalim"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 hover:bg-white/[0.06] hover:text-neutral-300 cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/80 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -100,25 +92,28 @@ export const PWAInstallBanner: React.FC = () => {
             if (e.target === e.currentTarget) setShowGuide(false);
           }}
         >
-          <div className="w-full max-w-[440px] rounded-t-3xl sm:rounded-2xl bg-[#141414] border-t sm:border border-white/[0.1] p-5 pb-safe shadow-2xl">
+          <div className="w-full max-w-[460px] rounded-t-3xl sm:rounded-2xl bg-[#101217] border-t sm:border border-white/[0.1] p-5 pb-safe shadow-2xl">
             <div className="flex items-center justify-between gap-3">
-              <h3 id="install-guide-title" className="text-base font-bold text-white">
+              <h3
+                id="install-guide-title"
+                className="font-display text-lg font-bold text-white"
+              >
                 Shto CryptoPulse në Home Screen
               </h3>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
                 aria-label="Mbyll udhëzimet"
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-neutral-400 hover:bg-white/[0.06] hover:text-white cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-white/50 hover:bg-white/[0.06] hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {isIOS ? (
-              <ol className="mt-4 space-y-3 text-sm text-neutral-300">
+              <ol className="mt-4 space-y-3 text-sm text-white/75">
                 <li className="flex items-start gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0a0a0a] border border-white/[0.08] font-mono text-xs font-semibold text-[#ff5a1f]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#14171f] border border-white/[0.08] font-mono text-xs font-bold text-[#ff5500]">
                     1
                   </span>
                   <span>
@@ -130,7 +125,7 @@ export const PWAInstallBanner: React.FC = () => {
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0a0a0a] border border-white/[0.08] font-mono text-xs font-semibold text-[#ff5a1f]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#14171f] border border-white/[0.08] font-mono text-xs font-bold text-[#ff5500]">
                     2
                   </span>
                   <span>
@@ -142,7 +137,7 @@ export const PWAInstallBanner: React.FC = () => {
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0a0a0a] border border-white/[0.08] font-mono text-xs font-semibold text-[#ff5a1f]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#14171f] border border-white/[0.08] font-mono text-xs font-bold text-[#ff5500]">
                     3
                   </span>
                   <span>
@@ -152,9 +147,9 @@ export const PWAInstallBanner: React.FC = () => {
                 </li>
               </ol>
             ) : (
-              <ol className="mt-4 space-y-3 text-sm text-neutral-300">
+              <ol className="mt-4 space-y-3 text-sm text-white/75">
                 <li className="flex items-start gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0a0a0a] border border-white/[0.08] font-mono text-xs font-semibold text-[#ff5a1f]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#14171f] border border-white/[0.08] font-mono text-xs font-bold text-[#ff5500]">
                     1
                   </span>
                   <span>
@@ -163,7 +158,7 @@ export const PWAInstallBanner: React.FC = () => {
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0a0a0a] border border-white/[0.08] font-mono text-xs font-semibold text-[#ff5a1f]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#14171f] border border-white/[0.08] font-mono text-xs font-bold text-[#ff5500]">
                     2
                   </span>
                   <span>
@@ -175,7 +170,7 @@ export const PWAInstallBanner: React.FC = () => {
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0a0a0a] border border-white/[0.08] font-mono text-xs font-semibold text-[#ff5a1f]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#14171f] border border-white/[0.08] font-mono text-xs font-bold text-[#ff5500]">
                     3
                   </span>
                   <span>
@@ -188,7 +183,7 @@ export const PWAInstallBanner: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="mt-5 flex h-11 w-full items-center justify-center rounded-xl bg-white/[0.08] text-sm font-semibold text-white hover:bg-white/[0.12] transition-colors cursor-pointer"
+              className="mt-5 flex h-11 w-full items-center justify-center rounded-xl bg-[#14171f] border border-white/[0.08] text-sm font-semibold text-white hover:bg-white/[0.1] transition-colors cursor-pointer"
             >
               E kuptova
             </button>

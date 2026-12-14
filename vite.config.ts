@@ -25,8 +25,8 @@ export default defineConfig(() => {
           short_name: 'CryptoPulse',
           description:
             'Sinjale tregtimi crypto në kohë reale me Track Record automatik dhe qasje offline.',
-          theme_color: '#0a0a0a',
-          background_color: '#0a0a0a',
+          theme_color: '#090a0d',
+          background_color: '#090a0d',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',
@@ -53,7 +53,12 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          navigateFallbackDenylist: [/^\/__\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
